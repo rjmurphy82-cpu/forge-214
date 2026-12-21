@@ -2,6 +2,7 @@ import Link from "next/link";
 import { loadDemoData } from "@/app/actions";
 import { SubmitButton } from "@/components/action-form";
 import { PrFeed } from "@/components/pr-feed";
+import { TodayPanel } from "@/components/today-panel";
 import { Empty, PageHeader, Stat } from "@/components/ui";
 import { requireSchool } from "@/lib/auth";
 import { formatValue, gradeFor, gradeLabel } from "@/lib/format";
@@ -67,6 +68,8 @@ export default async function Dashboard() {
         <Stat label="PRs · 30 days" value={<span className="text-accent">{stats.prs30}</span>} />
         <Stat label="PRs all time" value={stats.prsall} />
       </div>
+
+      <TodayPanel user={user} schoolId={school.id} />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <section className="card p-6">

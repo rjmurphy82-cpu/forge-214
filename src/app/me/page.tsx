@@ -8,6 +8,11 @@ import { db, schema } from "@/db";
 import { requireStudent } from "@/lib/auth";
 import { formatDate, formatDelta, formatValue, gradeFor, gradeLabel } from "@/lib/format";
 import { athleteHistory, athletePrs, athleteRanks } from "@/lib/queries";
+import { CheckinForm } from "@/components/checkin-form";
+import { ReadinessBadge } from "@/components/readiness-badge";
+import { todayISO } from "@/lib/format";
+import { addDays } from "@/lib/training";
+import { announcementsFor, attendanceSummary, checkinFor, studentSchedule } from "@/lib/training-queries";
 
 export const instant = false;
 export const metadata = { title: "My PRs" };
@@ -16,7 +21,18 @@ export default async function MePage() {
   const me = await requireStudent();
   const [a] = await db.select().from(schema.athletes).where(eq(schema.athletes.id, me.id));
   const [school] = await db.select().from(schema.schools).where(eq(schema.schools.id, a.schoolId));
-  const [prs, history, ranks] = await Promise.all([athletePrs(a.id), athleteHistory(a.id), athleteRanks(a.id)]);
+  const today = todayISO();
+  const [prs, history, ranks, news, checkin, schedule, att] = await Promise.all([
+    athletePrs(a.id),
+    athleteHistory(a.id),
+    athleteRanks(a.id),
+    announcementsFor(a.schoolId, a.sectionId, 3),
+    checkinFor(a.id, today),
+    studentSchedule(a.sectionId, today, addDays(today, 6)),
+    attendanceSummary(a.id),
+  ]);
+  const todays = schedule.filter((x) => x.date === today);
+  const upcoming = schedule.filter((x) => x.date > today);
   const recentPrs = history.filter((h) => h.isPr).slice(0, 5);
   const totalPrs = history.filter((h) => h.isPr).length;
 
@@ -53,6 +69,72 @@ export default async function MePage() {
       </header>
 
       <main className="mx-auto max-w-5xl space-y-8 px-5 py-8">
+        {news.length > 0 && (
+          <section className="space-y-2" aria-label="Announcements">
+            {news.map((n) => (
+              <div key={n.id} className="card border-l-4 border-l-accent p-4">
+                <div className="text-xs font-semibold tracking-wide text-ink/50 uppercase">
+                  {n.author} · {n.createdAt.toLocaleString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" })}
+                </div>
+                <p className="mt-1 text-sm whitespace-pre-wrap">{n.body}</p>
+              </div>
+            ))}
+          </section>
+        )}
+
+        <section className="grid gap-4 md:grid-cols-2">
+          <div className="card p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-2xl font-bold uppercase">Today&rsquo;s workout</h2>
+              <span className="text-xs text-ink/50">{formatDate(today, { weekday: "long", month: "short", day: "numeric" })}</span>
+            </div>
+            {todays.length === 0 ? (
+              <p className="mt-3 text-sm text-ink/60">No workout on the calendar for your class today.</p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {todays.map((t) => (
+                  <li key={t.id}>
+                    <Link href={`/me/workout?date=${today}`} className="flex items-center justify-between rounded-xl bg-accent px-4 py-3 font-semibold text-white hover:brightness-110">
+                      <span className="font-display text-xl uppercase">{t.title}</span>
+                      <span className="text-sm">See my weights & log →</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {upcoming.length > 0 && (
+              <div className="mt-4">
+                <div className="label">Coming up</div>
+                <ul className="divide-y divide-black/5 text-sm">
+                  {upcoming.map((u) => (
+                    <li key={u.id}>
+                      <Link href={`/me/workout?date=${u.date}`} className="flex justify-between py-1.5 hover:text-accent">
+                        <span>{u.title}</span>
+                        <span className="text-ink/50">{formatDate(u.date, { weekday: "short", month: "short", day: "numeric" })}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {(att.present || att.tardy || att.absent) && (
+              <p className="mt-4 text-xs text-ink/50">
+                Attendance: {att.present ?? 0} present · {att.tardy ?? 0} tardy · {att.absent ?? 0} absent{att.excused ? ` · ${att.excused} excused` : ""}
+              </p>
+            )}
+          </div>
+          <div className="card p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-2xl font-bold uppercase">Daily check-in</h2>
+              {checkin && <ReadinessBadge score={checkin.readiness} />}
+            </div>
+            <p className="mb-3 text-sm text-ink/60">{checkin ? "You checked in today. You can update it if anything changed." : "How are you feeling? Takes 10 seconds and helps your coach plan."}</p>
+            <CheckinForm
+              initial={checkin ? { sleep: checkin.sleep, energy: checkin.energy, soreness: checkin.soreness, stress: checkin.stress, note: checkin.note } : undefined}
+            />
+          </div>
+        </section>
+
         {recentPrs.length > 0 && (
           <section className="card p-5">
             <h2 className="mb-3 font-display text-2xl font-bold uppercase">Latest PRs</h2>

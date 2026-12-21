@@ -1,4 +1,4 @@
-import { pgTable, serial, text, integer, boolean, timestamp, date, numeric, jsonb, index } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, boolean, timestamp, date, numeric, jsonb, index, uniqueIndex } from "drizzle-orm/pg-core";
 
 export type DisplayConfig = {
   exerciseIds?: number[];
@@ -112,9 +112,95 @@ export const loginFail = pgTable("login_fail", {
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("login_fail_k_idx").on(t.k, t.at)]);
 
+// ---- Training: workouts, class calendar, athlete logs, check-ins, attendance, announcements ----
+
+/** One prescribed set: reps as written ("5", "5+", "8-10") and an optional % of the athlete's max. */
+export type PrescribedSet = { reps: string; pct: number | null };
+
+// A reusable workout in the school's library.
+export const workouts = pgTable("workouts", {
+  id: serial("id").primaryKey(),
+  schoolId: integer("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  notes: text("notes").notNull().default(""),
+  createdBy: text("created_by").notNull().default(""),
+  isDemo: boolean("is_demo").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("workouts_school_idx").on(t.schoolId)]);
+
+// A line in a workout. exerciseId is the lift whose max drives % loads (optional).
+export const workoutItems = pgTable("workout_items", {
+  id: serial("id").primaryKey(),
+  workoutId: integer("workout_id").notNull().references(() => workouts.id, { onDelete: "cascade" }),
+  position: integer("position").notNull().default(0),
+  name: text("name").notNull(),
+  exerciseId: integer("exercise_id").references(() => exercises.id, { onDelete: "set null" }),
+  scheme: text("scheme").notNull().default(""),
+  sets: jsonb("sets").$type<PrescribedSet[]>().notNull().default([]),
+  notes: text("notes").notNull().default(""),
+}, (t) => [index("workout_items_workout_idx").on(t.workoutId, t.position)]);
+
+// A workout scheduled for a class on a day.
+export const assignments = pgTable("workout_assignments", {
+  id: serial("id").primaryKey(),
+  workoutId: integer("workout_id").notNull().references(() => workouts.id, { onDelete: "cascade" }),
+  sectionId: integer("section_id").notNull().references(() => sections.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+}, (t) => [uniqueIndex("assignments_unique").on(t.sectionId, t.date, t.workoutId), index("assignments_date_idx").on(t.date)]);
+
+// What an athlete actually did, set by set.
+export const setLogs = pgTable("set_logs", {
+  id: serial("id").primaryKey(),
+  assignmentId: integer("assignment_id").notNull().references(() => assignments.id, { onDelete: "cascade" }),
+  athleteId: integer("athlete_id").notNull().references(() => athletes.id, { onDelete: "cascade" }),
+  itemId: integer("item_id").notNull().references(() => workoutItems.id, { onDelete: "cascade" }),
+  setIndex: integer("set_index").notNull(),
+  weight: numeric("weight", { mode: "number" }),
+  reps: integer("reps"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("set_logs_unique").on(t.assignmentId, t.athleteId, t.itemId, t.setIndex), index("set_logs_athlete_idx").on(t.athleteId)]);
+
+// Daily wellness check-in, each 1 (poor) to 5 (great). readiness is 0-100.
+export const checkins = pgTable("checkins", {
+  id: serial("id").primaryKey(),
+  schoolId: integer("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  athleteId: integer("athlete_id").notNull().references(() => athletes.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  sleep: integer("sleep").notNull(),
+  energy: integer("energy").notNull(),
+  soreness: integer("soreness").notNull(),
+  stress: integer("stress").notNull(),
+  readiness: integer("readiness").notNull(),
+  note: text("note").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("checkins_unique").on(t.athleteId, t.date), index("checkins_school_date_idx").on(t.schoolId, t.date)]);
+
+export const attendance = pgTable("attendance", {
+  id: serial("id").primaryKey(),
+  sectionId: integer("section_id").notNull().references(() => sections.id, { onDelete: "cascade" }),
+  athleteId: integer("athlete_id").notNull().references(() => athletes.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  status: text("status", { enum: ["present", "absent", "tardy", "excused"] }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("attendance_unique").on(t.athleteId, t.sectionId, t.date), index("attendance_section_date_idx").on(t.sectionId, t.date)]);
+
+// One-way posts from coaches to a class (sectionId) or to the whole school (null).
+export const announcements = pgTable("announcements", {
+  id: serial("id").primaryKey(),
+  schoolId: integer("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  sectionId: integer("section_id").references(() => sections.id, { onDelete: "cascade" }),
+  author: text("author").notNull(),
+  authorTeacherId: integer("author_teacher_id").references(() => teachers.id, { onDelete: "set null" }),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("announcements_school_idx").on(t.schoolId, t.createdAt)]);
+
 export type School = typeof schools.$inferSelect;
 export type Teacher = typeof teachers.$inferSelect;
 export type Section = typeof sections.$inferSelect;
 export type Athlete = typeof athletes.$inferSelect;
 export type Exercise = typeof exercises.$inferSelect;
 export type Result = typeof results.$inferSelect;
+export type Workout = typeof workouts.$inferSelect;
+export type WorkoutItem = typeof workoutItems.$inferSelect;

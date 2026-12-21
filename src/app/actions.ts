@@ -409,6 +409,9 @@ export async function loadDemoData() {
 
 export async function clearDemoData() {
   const { school } = await requireSchool();
+  const demoTeachers = db.select({ id: schema.teachers.id }).from(schema.teachers).where(and(eq(schema.teachers.schoolId, school.id), eq(schema.teachers.isDemo, true)));
+  await db.delete(schema.announcements).where(inArray(schema.announcements.authorTeacherId, demoTeachers));
+  await db.delete(schema.workouts).where(and(eq(schema.workouts.schoolId, school.id), eq(schema.workouts.isDemo, true)));
   await db.delete(schema.athletes).where(and(eq(schema.athletes.schoolId, school.id), eq(schema.athletes.isDemo, true)));
   await db.delete(schema.teachers).where(and(eq(schema.teachers.schoolId, school.id), eq(schema.teachers.isDemo, true)));
   refreshAll();

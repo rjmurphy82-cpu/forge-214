@@ -5,11 +5,14 @@ import { usePathname } from "next/navigation";
 
 const ITEMS = [
   { href: "/app", label: "Dashboard", icon: "M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z" },
+  { href: "/app/calendar", label: "Calendar", icon: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" },
+  { href: "/app/workouts", label: "Workouts", icon: "M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12" },
   { href: "/app/log", label: "Log results", icon: "M12 5v14M5 12h14" },
   { href: "/app/classes", label: "Classes", icon: "M4 19V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14M4 19h16M9 7h6M9 11h6" },
   { href: "/app/athletes", label: "Students", icon: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21a8 8 0 0 1 16 0" },
   { href: "/app/records", label: "Record boards", icon: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" },
   { href: "/app/technique", label: "Technique", icon: "M12 4a2 2 0 1 0 0 .01M9 21l2-7-3-3 2-4h4l3 4M7 11l3-4M14 14l3 7" },
+  { href: "/app/announcements", label: "Announcements", icon: "M4 10v4h3l6 4V6L7 10zM17 9a4 4 0 0 1 0 6" },
   { href: "/app/results", label: "All results", icon: "M4 6h16M4 12h16M4 18h10" },
   { href: "/app/settings", label: "Settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" },
 ];
