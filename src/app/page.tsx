@@ -65,7 +65,7 @@ export default async function Home() {
               <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" aria-hidden preserveAspectRatio="none">
                 <path d="M0 1 C 62 1, 80 40, 80 50 C 80 72, 52 99, 0 99 L 0 84 C 38 84, 64 68, 64 50 C 64 30, 44 3, 0 1 Z" fill="#fff" fillOpacity="0.95" />
               </svg>
-<div className="absolute inset-0 overflow-hidden">
+              <div className="absolute inset-0 overflow-hidden">
                 <LiftLoop t={hero} className="absolute top-[14%] left-[-4%] h-[72%] w-[72%] text-white drop-shadow-[0_6px_10px_rgba(0,0,0,.25)] [--accent:#2d2b26]" />
               </div>
             </div>
