@@ -1,69 +1,69 @@
-import Image from "next/image";
+import Link from "next/link";
+import { ForgeMark, SchoolCrest, Wordmark } from "@/components/brand";
+import { APP_NAME, APP_TAGLINE, DISTRICT_NAME } from "@/lib/config";
+import { listSchools } from "@/lib/queries";
 
-export default function Home() {
+export const instant = false;
+
+export default async function Home() {
+  const schools = await listSchools();
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <main className="forge-surface min-h-dvh text-white">
+      <div className="mx-auto flex max-w-6xl flex-col px-6 py-8">
+        <header className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <ForgeMark className="h-10 w-10" />
+            <Wordmark light />
+          </div>
+          <Link href="/login" className="btn border border-white/20 bg-white/5 text-white hover:bg-white/10">
+            Coach sign in
+          </Link>
+        </header>
+
+        <section className="py-24 md:py-32">
+          <div className="eyebrow text-accent">{DISTRICT_NAME}</div>
+          <h1 className="mt-4 max-w-4xl font-display text-6xl leading-[0.95] font-bold uppercase md:text-8xl">
+            Built in the weight room. <span className="text-accent">Proven on the board.</span>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-6 max-w-xl text-lg text-white/70">
+            {APP_NAME} tracks every max, flags every PR, and puts your school&rsquo;s record boards up on the fitness center screens.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        </section>
+
+        <section>
+          <div className="eyebrow mb-4 text-white/50">Record boards</div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {schools.map((s) => (
+              <div
+                key={s.id}
+                className="group rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur transition hover:border-white/25 hover:bg-white/[0.07]"
+              >
+                <div className="flex items-center gap-4">
+                  <SchoolCrest school={s} className="h-14 w-14" />
+                  <div>
+                    <div className="font-display text-2xl font-bold uppercase">{s.shortName}</div>
+                    <div className="text-sm text-white/60">
+                      {s.mascot} · {s.city}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-5 flex gap-2">
+                  <Link href={`/s/${s.slug}`} className="btn flex-1 bg-white text-ink hover:bg-white/90">
+                    Record board
+                  </Link>
+                  <Link href={`/s/${s.slug}/display`} className="btn flex-1 border border-white/20 text-white hover:bg-white/10">
+                    TV display
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <footer className="mt-24 border-t border-white/10 pt-6 text-sm text-white/40">
+          {APP_NAME} · {APP_TAGLINE}
+        </footer>
+      </div>
+    </main>
   );
 }

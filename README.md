@@ -1,36 +1,19 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Forge 214
 
-## Getting Started
+Weight room tracking for High School District 214: max testing, automatic PR detection, record boards, and a full-screen display for the fitness center TVs. Built to replace TeamBuildr, starting at John Hersey High School and ready for all six D214 schools.
 
-First, run the development server:
+The product name lives in one place: `APP_NAME` in `src/lib/config.ts`.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## What it does
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Sign-in exactly like the 214 stock sim.** Pick school → "I'm a student / I'm a coach" → coach → class → name → password. Generated passwords like `bluefox27`, printable sign-in slips with QR codes, a district admin password set in Vercel, and login rate limits.
+- **Student privacy.** Only first names and the shortest piece of the last name that keeps names apart at the school are stored ("Jack M.", or "Jack Mi." and "Jack Ma."). Full last names are never saved. Boards and TVs show the same short names.
+- **Coaches** log results for a whole class on one sheet (PRs light up as you type), see every student's PR history and progress, and manage their classes, passwords and slips.
+- **Students** sign in to see their PRs, progress charts, and where they rank at their school and in their grad class.
+- **Record boards** by lift with filters for grade at time of test, weight class and season, plus school records and a Squat + Bench + Clean power total (1,000 lb club for boys, 500 for girls).
+- **TV display** at `/s/<school>/display`: rotating screens for recent PRs, school records, top 10 boys and girls per lift, and the power total, with a ticker and clock. Refreshes itself every two minutes and keeps the screen awake.
+- **Multi-school.** Each school has its own colors, logo, roster, boards and TV display. The district admin can switch between schools.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Stack
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js 16 (App Router, server actions), Tailwind CSS 4, Drizzle ORM, Postgres (Neon on Vercel). See `SETUP.md` to launch.
