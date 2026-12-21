@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ForgeMark, SchoolCrest, Wordmark, brandStyle } from "@/components/brand";
 import { LeaderboardTable } from "@/components/leaderboard-table";
+import { SignOutIfSignedIn } from "@/components/sign-out";
 import { classLabel, formatDate, formatDelta, formatValue } from "@/lib/format";
 import { getSchoolBySlug, leaderboard, listExercises, recentPrs, schoolRecords } from "@/lib/queries";
 
@@ -35,9 +37,14 @@ export default async function PublicBoard({ params, searchParams }: { params: Pr
               <ForgeMark className="h-8 w-8" />
               <Wordmark light className="text-xl" />
             </Link>
-            <Link href={`/s/${school.slug}/display`} className="btn border border-white/20 text-white hover:bg-white/10">
-              TV display
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link href={`/s/${school.slug}/display`} className="btn border border-white/20 py-1.5 text-white hover:bg-white/10">
+                TV display
+              </Link>
+              <Suspense>
+                <SignOutIfSignedIn />
+              </Suspense>
+            </div>
           </div>
           <div className="mt-12 flex items-center gap-6">
             <SchoolCrest school={school} className="h-24 w-24" />

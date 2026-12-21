@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ForgeMark, SchoolCrest, Wordmark } from "@/components/brand";
 import { LiftLoop } from "@/components/lift-figure";
+import { SignOutIfSignedIn } from "@/components/sign-out";
 import { APP_NAME, DISTRICT_NAME } from "@/lib/config";
 import { listSchools } from "@/lib/queries";
 import { TECHNIQUES, getTechnique } from "@/lib/technique";
@@ -28,9 +30,15 @@ export default async function Home() {
               <Link href="/technique" className="btn hidden text-white/75 hover:text-white sm:inline-flex">
                 Lift technique
               </Link>
-              <Link href="/login" className="btn bg-accent text-white shadow-[0_8px_24px_-8px_rgba(186,12,47,.8)] hover:brightness-110">
-                Sign in
-              </Link>
+              <Suspense>
+                <SignOutIfSignedIn
+                  fallback={
+                    <Link href="/login" className="btn bg-accent text-white shadow-[0_8px_24px_-8px_rgba(186,12,47,.8)] hover:brightness-110">
+                      Sign in
+                    </Link>
+                  }
+                />
+              </Suspense>
             </nav>
           </header>
 

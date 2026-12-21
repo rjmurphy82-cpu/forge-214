@@ -11,8 +11,10 @@ import { decPw } from "@/lib/passwords";
 export const instant = false;
 export const metadata = { title: "Classes" };
 
-const ago = (d: Date | null) => {
-  if (!d) return "never";
+// Raw SQL queries return timestamps as text, not Date objects.
+const ago = (at: string | Date | null) => {
+  if (!at) return "never";
+  const d = new Date(at);
   const m = Math.round((Date.now() - d.getTime()) / 60000);
   return m < 2 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : `${Math.round(m / 1440)} day${Math.round(m / 1440) === 1 ? "" : "s"} ago`;
 };
@@ -35,7 +37,7 @@ export default async function ClassesPage() {
     ? ((await db.execute(sql`
         select id, name, pw_enc as "pwEnc", last_login as "lastLogin", is_demo as "isDemo" from teachers
         where school_id = ${school.id} and active order by name
-      `)) as unknown as { id: number; name: string; pwEnc: string | null; lastLogin: Date | null; isDemo: boolean }[])
+      `)) as unknown as { id: number; name: string; pwEnc: string | null; lastLogin: string | null; isDemo: boolean }[])
     : [];
 
   return (

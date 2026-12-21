@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import QRCode from "qrcode";
 import { ForgeMark } from "@/components/brand";
 import { PrintButton } from "@/components/print-button";
+import { SignOutButton } from "@/components/sign-out";
 import { db } from "@/db";
 import { requireStaff } from "@/lib/auth";
 import { APP_NAME } from "@/lib/config";
@@ -58,7 +59,10 @@ export default async function SlipsPage({ searchParams }: { searchParams: Promis
       <style>{`@media print { @page { margin: 0.4in; } .page { break-after: page; } .noprint { display: none !important; } }`}</style>
       <div className="noprint sticky top-0 z-10 flex items-center justify-between border-b bg-white/95 px-6 py-3 backdrop-blur">
         <div className="text-sm text-black/60">{pages.reduce((n, p) => n + p.kids.length, 0)} slips · one page per class. Cut along the dashed lines.</div>
-        <PrintButton />
+        <div className="flex items-center gap-2">
+          <PrintButton />
+          <SignOutButton light />
+        </div>
       </div>
       {pages.map(({ c, kids, teacherPw, teacherSvg }) => (
         <div key={c.sectionId} className="page mx-auto max-w-[7.5in] px-2 py-6">

@@ -1,6 +1,7 @@
 import { logout, switchSchool } from "@/app/actions";
 import { AppNav } from "@/components/app-nav";
 import { ForgeMark, SchoolCrest, Wordmark, brandStyle } from "@/components/brand";
+import { SignOutButton } from "@/components/sign-out";
 import { requireSchool } from "@/lib/auth";
 import { listSchools } from "@/lib/queries";
 
@@ -48,19 +49,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
         <div className="mt-auto hidden border-t border-white/10 pt-4 md:block">
           <div className="text-sm font-medium">{user.name}</div>
-          <div className="mb-3 text-xs text-white/50">{user.role === "admin" ? "Signed in with the admin password" : `Coach · ${school.shortName}`}</div>
-          <form action={logout}>
-            <button className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10">
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" />
-              </svg>
-              Sign out
-            </button>
-          </form>
+          <div className="text-xs text-white/50">{user.role === "admin" ? "Signed in with the admin password" : `Coach · ${school.shortName}`}</div>
         </div>
       </aside>
       <main className="min-w-0 px-5 py-8 md:px-10 md:py-10">
-        <div className="mx-auto max-w-6xl">{children}</div>
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-4 hidden justify-end md:flex">
+            <SignOutButton light />
+          </div>
+          {children}
+        </div>
       </main>
     </div>
   );
