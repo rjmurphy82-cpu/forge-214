@@ -18,7 +18,7 @@ import {
 } from "@/lib/auth";
 import { seedSampleData } from "@/lib/demo-seed";
 import { checkPw, encPw, hashPw, newPassword } from "@/lib/passwords";
-import { recomputePrs, recomputeSchoolPrs } from "@/lib/queries";
+import { recomputePrs } from "@/lib/queries";
 import { displayFor, importRoster, periodName, RosterError, type RosterPreview } from "@/lib/roster";
 import { clearSession, setSelectedSchoolId, setSession } from "@/lib/session";
 
