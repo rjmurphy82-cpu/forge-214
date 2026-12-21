@@ -15,9 +15,14 @@ export default async function Home() {
             <ForgeMark className="h-10 w-10" />
             <Wordmark light />
           </div>
-          <Link href="/login" className="btn border border-white/20 bg-white/5 text-white hover:bg-white/10">
-            Coach sign in
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/technique" className="btn text-white/80 hover:text-white">
+              Lift technique
+            </Link>
+            <Link href="/login" className="btn border border-white/20 bg-white/5 text-white hover:bg-white/10">
+              Sign in
+            </Link>
+          </div>
         </header>
 
         <section className="py-24 md:py-32">

@@ -1,6 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { pwVersion, sign } from "./passwords";
 
 const COOKIE = "f214s";
@@ -24,6 +25,7 @@ export async function setSession(role: RoleCode, id: number, pwHash: string) {
 export async function readSession(): Promise<Session | null> {
   const tok = (await cookies()).get(COOKIE)?.value;
   if (!tok) return null;
+  await connection(); // session expiry depends on the current time: always render per request
   const [body, mac] = tok.split(".");
   if (!body || !mac) return null;
   const want = Buffer.from(sign(body));

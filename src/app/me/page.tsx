@@ -76,7 +76,12 @@ export default async function MePage() {
         <section>
           <h2 className="mb-4 font-display text-2xl font-bold uppercase">My PRs</h2>
           {prs.length === 0 ? (
-            <div className="card p-8 text-center text-ink/60">No results yet. Your PRs show up here after your coach logs your first test.</div>
+            <div className="card p-8 text-center text-ink/60">
+              No results yet. Your PRs show up here after your coach logs your first test.
+              <div className="mt-4">
+                <Link href="/technique" className="btn-primary">Learn the lifts</Link>
+              </div>
+            </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {prs.map((p) => {
@@ -130,6 +135,7 @@ export default async function MePage() {
         </section>
 
         <div className="flex flex-wrap gap-3">
+          <Link href="/technique" className="btn-primary">Lift technique</Link>
           <Link href={`/s/${school.slug}`} className="btn-dark">{school.shortName} record board</Link>
         </div>
       </main>
