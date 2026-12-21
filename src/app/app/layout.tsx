@@ -12,9 +12,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div style={brandStyle(school)} className="min-h-dvh md:grid md:grid-cols-[260px_1fr]">
       <aside className="forge-surface flex flex-col gap-6 p-4 text-white md:sticky md:top-0 md:h-dvh md:p-5">
-        <div className="flex items-center gap-2.5 px-1">
-          <ForgeMark className="h-8 w-8" />
-          <Wordmark light className="text-xl" />
+        <div className="flex items-center justify-between gap-2.5 px-1">
+          <div className="flex items-center gap-2.5">
+            <ForgeMark className="h-8 w-8" />
+            <Wordmark light className="text-xl" />
+          </div>
+          <form action={logout} className="md:hidden">
+            <button className="rounded-lg border border-white/20 px-3 py-1.5 text-sm font-semibold text-white hover:bg-white/10">Sign out</button>
+          </form>
         </div>
 
         <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3">
@@ -45,7 +50,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="text-sm font-medium">{user.name}</div>
           <div className="mb-3 text-xs text-white/50">{user.role === "admin" ? "Signed in with the admin password" : `Coach · ${school.shortName}`}</div>
           <form action={logout}>
-            <button className="text-xs font-semibold text-white/60 hover:text-white">Sign out</button>
+            <button className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10">
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" />
+              </svg>
+              Sign out
+            </button>
           </form>
         </div>
       </aside>

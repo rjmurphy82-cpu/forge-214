@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { logout } from "@/app/actions";
 import { eq } from "drizzle-orm";
 import { brandStyle } from "@/components/brand";
 import { WorkoutLogger, type LoggerWorkout } from "@/components/workout-logger";
@@ -62,6 +63,9 @@ export default async function MyWorkout({ searchParams }: { searchParams: Promis
             <Link href={`/me/workout?date=${addDays(date, -1)}`} className="rounded-lg px-2 py-1 hover:bg-white/10" aria-label="Previous day">←</Link>
             <span className="font-semibold">{formatDate(date, { weekday: "short", month: "short", day: "numeric" })}</span>
             <Link href={`/me/workout?date=${addDays(date, 1)}`} className="rounded-lg px-2 py-1 hover:bg-white/10" aria-label="Next day">→</Link>
+            <form action={logout} className="ml-2">
+              <button className="rounded-lg border border-white/20 px-3 py-1.5 font-semibold text-white hover:bg-white/10">Sign out</button>
+            </form>
           </div>
         </div>
       </header>
