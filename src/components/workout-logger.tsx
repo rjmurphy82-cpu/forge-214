@@ -80,71 +80,78 @@ export function WorkoutLogger({ w, logged }: { w: LoggerWorkout; logged: Record<
                 )}
               </div>
               {it.notes && <p className="mt-1 text-sm text-ink/60">{it.notes}</p>}
-              <div className="mt-3 overflow-x-auto">
-                <table className="w-full min-w-[360px] text-sm">
-                  <thead className="text-left text-[11px] font-semibold tracking-wide text-ink/45 uppercase">
-                    <tr>
-                      <th className="py-1 pr-2">Set</th>
-                      <th className="py-1 pr-2">Target</th>
-                      <th className="py-1 pr-2">Weight (lb)</th>
-                      <th className="py-1 pr-2">Reps done</th>
-                      {it.speed && <th className="py-1" title="Mean bar speed from a sensor or app, in meters per second">Speed (m/s)</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sets.map((s, i) => {
-                      const k = key(it.id, i);
-                      const v = vals[k];
-                      return (
-                        <tr key={i}>
-                          <td className="py-1 pr-2 font-semibold text-ink/50">{i + 1}</td>
-                          <td className="py-1 pr-2 whitespace-nowrap">
-                            <span className="font-semibold">{s.reps ? (/^[\d+\-–]+$/.test(s.reps) ? `${s.reps} reps` : s.reps) : "—"}</span>
-                            {s.pct !== null && (
-                              <span className="text-ink/60"> @ {s.target ? <b className="text-ink">{s.target} lb</b> : `${s.pct}%`}{s.target ? ` (${s.pct}%)` : ""}</span>
-                            )}
-                            {s.pct === null && s.mps && s.target && (
-                              <span className="text-ink/60"> @ <b className="text-ink">~{s.target} lb</b></span>
-                            )}
-                            {s.mps && <span className="ml-1 rounded bg-accent/10 px-1.5 py-0.5 text-[11px] font-semibold text-accent">{s.mps} m/s</span>}
-                          </td>
-                          <td className="py-1 pr-2">
+              <div className="mt-3">
+                {/* Phones: target on one line, inputs under it. Wider screens: one row per set. */}
+                <div
+                  className={`hidden gap-x-3 pb-1 text-[11px] font-semibold tracking-wide text-ink/45 uppercase sm:grid ${it.speed ? "sm:grid-cols-[2rem_1fr_6rem_5rem_5.5rem]" : "sm:grid-cols-[2rem_1fr_6rem_5rem]"}`}
+                >
+                  <span>Set</span>
+                  <span>Target</span>
+                  <span>Weight (lb)</span>
+                  <span>Reps done</span>
+                  {it.speed && <span title="Mean bar speed from a sensor or app, in meters per second">Speed (m/s)</span>}
+                </div>
+                <div className="divide-y divide-black/5 sm:divide-y-0">
+                  {sets.map((s, i) => {
+                    const k = key(it.id, i);
+                    const v = vals[k];
+                    return (
+                      <div
+                        key={i}
+                        className={`grid grid-cols-[1.75rem_1fr] items-center gap-x-3 gap-y-2 py-2.5 sm:py-1 ${it.speed ? "sm:grid-cols-[2rem_1fr_6rem_5rem_5.5rem]" : "sm:grid-cols-[2rem_1fr_6rem_5rem]"}`}
+                      >
+                        <span className="font-semibold text-ink/50">{i + 1}</span>
+                        <span className="text-sm">
+                          <span className="font-semibold">{s.reps ? (/^[\d+\-–]+$/.test(s.reps) ? `${s.reps} reps` : s.reps) : "—"}</span>
+                          {s.pct !== null && (
+                            <span className="text-ink/60"> @ {s.target ? <b className="text-ink">{s.target} lb</b> : `${s.pct}%`}{s.target ? ` (${s.pct}%)` : ""}</span>
+                          )}
+                          {s.pct === null && s.mps && s.target && (
+                            <span className="text-ink/60"> @ <b className="text-ink">~{s.target} lb</b></span>
+                          )}
+                          {s.mps && <span className="ml-1 rounded bg-accent/10 px-1.5 py-0.5 text-[11px] font-semibold text-accent">{s.mps} m/s</span>}
+                        </span>
+                        <div className={`col-span-2 col-start-1 grid gap-2 sm:contents ${it.speed ? "grid-cols-3" : "grid-cols-2"}`}>
+                          <label className="block">
+                            <span className="mb-0.5 block text-[10px] font-semibold tracking-wide text-ink/45 uppercase sm:hidden">Weight (lb)</span>
                             <input
                               inputMode="decimal"
-                              className="input w-24 py-1.5"
+                              className="input w-full py-1.5"
                               aria-label={`${it.name} set ${i + 1} weight`}
                               placeholder={s.target ? String(s.target) : ""}
                               value={v?.weight ?? ""}
                               onChange={(e) => set(k, { weight: e.target.value.replace(/[^\d.]/g, "") })}
                             />
-                          </td>
-                          <td className="py-1 pr-2">
+                          </label>
+                          <label className="block">
+                            <span className="mb-0.5 block text-[10px] font-semibold tracking-wide text-ink/45 uppercase sm:hidden">Reps done</span>
                             <input
                               inputMode="numeric"
-                              className="input w-20 py-1.5"
+                              className="input w-full py-1.5"
                               aria-label={`${it.name} set ${i + 1} reps`}
                               placeholder={/^\d+$/.test(s.reps) ? s.reps : ""}
                               value={v?.reps ?? ""}
                               onChange={(e) => set(k, { reps: e.target.value.replace(/\D/g, "") })}
                             />
-                          </td>
+                          </label>
                           {it.speed && (
-                            <td className="py-1">
+                            <label className="block">
+                              <span className="mb-0.5 block text-[10px] font-semibold tracking-wide text-ink/45 uppercase sm:hidden">Speed (m/s)</span>
                               <input
                                 inputMode="decimal"
-                                className="input w-20 py-1.5"
+                                className="input w-full py-1.5"
                                 aria-label={`${it.name} set ${i + 1} bar speed`}
                                 placeholder={s.mps ? String(s.mps) : "0.00"}
                                 value={v?.velocity ?? ""}
                                 onChange={(e) => set(k, { velocity: e.target.value.replace(/[^\d.]/g, "") })}
                               />
-                            </td>
+                            </label>
                           )}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
               <button
                 type="button"
