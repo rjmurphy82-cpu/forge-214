@@ -205,3 +205,26 @@ export function LiftPlayer({ t, dark = false }: { t: Technique; dark?: boolean }
     </div>
   );
 }
+
+/** Bare looping figure (no controls) for hero art. Holds still when reduced motion is on. */
+export function LiftLoop({ t, className = "" }: { t: Technique; className?: string }) {
+  const tl = useMemo(() => timeline(t.frames), [t]);
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const start = performance.now();
+    const step = (ts: number) => {
+      setNow(ts - start);
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const r = tl.at(now);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className={className} role="img" aria-label={`${t.name} animation`}>
+      <FigureArt t={t} s={solve(r.pose)} opacity={r.opacity} />
+    </svg>
+  );
+}

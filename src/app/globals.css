@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  --brand: #4a2c1d;
-  --accent: #e8772e;
+  /* District 214 brand: charcoal and 214 Red (PMS 200C). Schools override these with their own colors. */
+  --brand: #2d2b26;
+  --accent: #ba0c2f;
   --ink: #1c1410;
   --paper: #faf7f2;
 }
