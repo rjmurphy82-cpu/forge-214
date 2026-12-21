@@ -115,7 +115,7 @@ export const loginFail = pgTable("login_fail", {
 // ---- Training: workouts, class calendar, athlete logs, check-ins, attendance, announcements ----
 
 /** One prescribed set: reps as written ("5", "5+", "8-10") and an optional % of the athlete's max. */
-export type PrescribedSet = { reps: string; pct: number | null };
+export type PrescribedSet = { reps: string; pct: number | null; mps?: number | null };
 
 // A reusable workout in the school's library.
 export const workouts = pgTable("workouts", {
@@ -158,6 +158,7 @@ export const setLogs = pgTable("set_logs", {
   setIndex: integer("set_index").notNull(),
   weight: numeric("weight", { mode: "number" }),
   reps: integer("reps"),
+  velocity: numeric("velocity", { mode: "number" }), // mean concentric bar speed, m/s
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("set_logs_unique").on(t.assignmentId, t.athleteId, t.itemId, t.setIndex), index("set_logs_athlete_idx").on(t.athleteId)]);
 
@@ -195,6 +196,24 @@ export const announcements = pgTable("announcements", {
   body: text("body").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("announcements_school_idx").on(t.schoolId, t.createdAt)]);
+
+// Bar-speed sets that come from outside a scheduled workout: typed in by a coach or imported from a sensor's CSV export.
+export const vbtSets = pgTable("vbt_sets", {
+  id: serial("id").primaryKey(),
+  schoolId: integer("school_id").notNull().references(() => schools.id, { onDelete: "cascade" }),
+  athleteId: integer("athlete_id").notNull().references(() => athletes.id, { onDelete: "cascade" }),
+  exerciseId: integer("exercise_id").notNull().references(() => exercises.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  load: numeric("load", { mode: "number" }).notNull(), // lb
+  reps: integer("reps"),
+  meanVelocity: numeric("mean_velocity", { mode: "number" }).notNull(), // m/s
+  peakVelocity: numeric("peak_velocity", { mode: "number" }),
+  peakPower: integer("peak_power"), // W
+  source: text("source").notNull().default("manual"),
+  batch: text("batch").notNull().default(""),
+  enteredBy: text("entered_by").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("vbt_sets_athlete_idx").on(t.athleteId, t.exerciseId, t.date), index("vbt_sets_school_idx").on(t.schoolId, t.date)]);
 
 export type School = typeof schools.$inferSelect;
 export type Teacher = typeof teachers.$inferSelect;

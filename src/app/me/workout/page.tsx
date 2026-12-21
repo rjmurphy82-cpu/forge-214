@@ -8,6 +8,8 @@ import { formatDate, todayISO } from "@/lib/format";
 import { getTechnique } from "@/lib/technique";
 import { addDays, isIsoDate, loadFor } from "@/lib/training";
 import { studentDay } from "@/lib/training-queries";
+import { fitProfile, loadForVelocity, MVT, VBT_LIFTS, type Profile } from "@/lib/vbt";
+import { velocityRows } from "@/lib/vbt-queries";
 
 export const instant = false;
 export const metadata = { title: "My workout" };
@@ -20,6 +22,14 @@ export default async function MyWorkout({ searchParams }: { searchParams: Promis
   const [a] = await db.select().from(schema.athletes).where(eq(schema.athletes.id, me.id));
   const [school] = await db.select().from(schema.schools).where(eq(schema.schools.id, a.schoolId));
   const day = await studentDay(a.id, a.sectionId, date);
+  // Load-velocity profiles for lifts with a speed target, so "3x3 @ 0.8 m/s" turns into a starting weight.
+  const speedLifts = new Map<number, string>();
+  for (const w of day.workouts) for (const i of w.items) if (i.exerciseId && i.exerciseSlug && i.sets.some((s) => s.mps)) speedLifts.set(i.exerciseId, i.exerciseSlug);
+  const profiles = new Map<number, Profile | null>();
+  for (const [exId, slug] of speedLifts) {
+    const rows = await velocityRows(a.schoolId, exId, { athleteIds: [a.id], since: addDays(today, -90) });
+    profiles.set(exId, fitProfile(rows, MVT[slug] ?? null));
+  }
   const workouts: LoggerWorkout[] = day.workouts.map((w) => ({
     assignmentId: w.assignmentId,
     title: w.title,
@@ -27,6 +37,7 @@ export default async function MyWorkout({ searchParams }: { searchParams: Promis
     items: w.items.map((i) => {
       const max = i.exerciseId ? (day.maxes.get(`${a.id}:${i.exerciseId}`) ?? null) : null;
       const usesPct = i.sets.some((s) => s.pct !== null);
+      const profile = i.exerciseId ? (profiles.get(i.exerciseId) ?? null) : null;
       return {
         id: i.id,
         name: i.name,
@@ -34,12 +45,13 @@ export default async function MyWorkout({ searchParams }: { searchParams: Promis
         maxName: usesPct ? i.exerciseName : null,
         max,
         technique: (i.exerciseSlug && getTechnique(i.exerciseSlug)?.slug) || null,
-        sets: i.sets.map((s) => ({ ...s, target: loadFor(max, s.pct) })),
+        speed: i.sets.some((s) => s.mps) || (!!i.exerciseSlug && VBT_LIFTS.includes(i.exerciseSlug)),
+        sets: i.sets.map((s) => ({ ...s, target: loadFor(max, s.pct) ?? (s.mps ? loadForVelocity(profile, s.mps) : null) })),
       };
     }),
   }));
   const loggedBy = (assignmentId: number) =>
-    Object.fromEntries(day.logs.filter((l) => l.assignmentId === assignmentId).map((l) => [`${l.itemId}:${l.setIndex}`, { weight: l.weight, reps: l.reps }]));
+    Object.fromEntries(day.logs.filter((l) => l.assignmentId === assignmentId).map((l) => [`${l.itemId}:${l.setIndex}`, { weight: l.weight, reps: l.reps, velocity: l.velocity }]));
 
   return (
     <div style={brandStyle(school)} className="min-h-dvh">
@@ -66,7 +78,7 @@ export default async function MyWorkout({ searchParams }: { searchParams: Promis
         ) : (
           workouts.map((w) => <WorkoutLogger key={w.assignmentId} w={w} logged={loggedBy(w.assignmentId)} />)
         )}
-        <p className="text-center text-xs text-ink/45">Weights come from your best tested max and round to the nearest 5 lb. Go by feel: if a set looks off, ask your coach.</p>
+        <p className="text-center text-xs text-ink/45">Weights come from your best tested max and round to the nearest 5 lb. Go by feel: if a set looks off, ask your coach. If you have a bar sensor or speed app, type the average speed in the Speed column.</p>
       </main>
     </div>
   );

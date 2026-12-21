@@ -7,8 +7,8 @@ import type { PrescribedSet } from "@/db/schema";
  *   "3x5 @ 75%"            three sets of 5 at 75%
  *   "5@65, 5@75, 5+@85"     5/3/1 style waves
  *   "4 x 8-10"              no percentage (bodyweight or coach's call)
- *   "1 x AMRAP @ 70"
- * Returns null with a message when the text can't be read.
+ *   "3x3 @ 0.8 m/s"         velocity-based: pick a load that moves at 0.8 m/s
+ *   "3x3 @ 70% @ 0.9m/s"    both a starting % and a target bar speed
  */
 export function parseScheme(text: string): { sets: PrescribedSet[] } | { error: string } {
   const src = text.trim();
@@ -17,15 +17,25 @@ export function parseScheme(text: string): { sets: PrescribedSet[] } | { error: 
   for (const raw of src.split(/[,;]/)) {
     const g = raw.trim();
     if (!g) continue;
-    const m = g.match(/^(?:(\d{1,2})\s*[x×*]\s*)?([^@]+?)\s*(?:@\s*(\d{1,3}(?:\.\d+)?)\s*%?)?$/i);
+    const [head, ...mods] = g.split("@").map((x) => x.trim());
+    const m = head.match(/^(?:(\d{1,2})\s*[x×*]\s*)?(\S(?:.*\S)?)$/i);
     if (!m) return { error: `Couldn't read "${g}". Try "3x5 @ 75%".` };
     const count = m[1] ? Number(m[1]) : 1;
     const reps = m[2].trim();
-    const pct = m[3] ? Number(m[3]) : null;
+    let pct: number | null = null;
+    let mps: number | null = null;
+    for (const mod of mods) {
+      const v = mod.match(/^(\d{1,2}(?:\.\d+)?|\.\d+)\s*m\/?s$/i);
+      const p = mod.match(/^(\d{1,3}(?:\.\d+)?)\s*%?$/);
+      if (v) mps = Number(v[1]);
+      else if (p) pct = Number(p[1]);
+      else return { error: `Couldn't read "@ ${mod}". Use a percent like 75% or a speed like 0.8 m/s.` };
+    }
     if (count < 1 || count > 20) return { error: `"${g}": use 1 to 20 sets.` };
     if (reps.length > 12) return { error: `"${g}": reps should be short, like 5, 8-10, 5+ or AMRAP.` };
     if (pct !== null && (pct < 20 || pct > 110)) return { error: `"${g}": percent should be between 20 and 110.` };
-    for (let i = 0; i < count; i++) sets.push({ reps, pct });
+    if (mps !== null && (mps < 0.1 || mps > 3)) return { error: `"${g}": bar speed should be between 0.1 and 3 m/s.` };
+    for (let i = 0; i < count; i++) sets.push(mps !== null ? { reps, pct, mps } : { reps, pct });
   }
   if (sets.length > 30) return { error: "That's more than 30 sets." };
   return { sets };
@@ -36,9 +46,9 @@ export function formatSets(sets: PrescribedSet[]): string {
   const out: string[] = [];
   for (let i = 0; i < sets.length; ) {
     let j = i;
-    while (j < sets.length && sets[j].reps === sets[i].reps && sets[j].pct === sets[i].pct) j++;
+    while (j < sets.length && sets[j].reps === sets[i].reps && sets[j].pct === sets[i].pct && (sets[j].mps ?? null) === (sets[i].mps ?? null)) j++;
     const n = j - i;
-    out.push(`${n}x${sets[i].reps}${sets[i].pct !== null ? ` @ ${sets[i].pct}%` : ""}`);
+    out.push(`${n}x${sets[i].reps}${sets[i].pct !== null ? ` @ ${sets[i].pct}%` : ""}${sets[i].mps ? ` @ ${sets[i].mps} m/s` : ""}`);
     i = j;
   }
   return out.join(", ");

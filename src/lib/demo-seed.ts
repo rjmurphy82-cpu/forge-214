@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { buildDemoData } from "./demo";
 import { encPw, hashPw } from "./passwords";
@@ -6,6 +6,7 @@ import { recomputeSchoolPrs } from "./queries";
 import { todayISO } from "./format";
 import { addDays, loadFor, parseScheme, readinessScore, weekdayOf } from "./training";
 import { maxesFor } from "./training-queries";
+import { MVT } from "./vbt";
 
 /** Every sample student signs in with this password. */
 export const SAMPLE_STUDENT_PASSWORD = "sample";
@@ -80,6 +81,16 @@ const SAMPLE_WORKOUTS: { title: string; notes: string; items: { name: string; sl
   },
 ];
 
+const SPEED_DAY = {
+  title: "Speed Day (VBT)",
+  notes: "Bar sensors on squat and bench. Stop the set if speed drops more than 20%.",
+  items: [
+    { name: "Back Squat", slug: "back-squat", scheme: "4x3 @ 0.8 m/s", notes: "Pick the weight that moves at about 0.8 m/s." },
+    { name: "Bench Press", slug: "bench-press", scheme: "4x3 @ 0.8 m/s" },
+    { name: "Box Jump", scheme: "3x3" },
+  ],
+};
+
 /** Deterministic pseudo-random 0..1 from a few integers, so re-seeding gives the same picture. */
 function noise(...n: number[]) {
   let h = 2166136261;
@@ -97,27 +108,27 @@ export async function ensureSampleTraining(schoolId: number, teacherId: number, 
   const exercises = await db.select().from(schema.exercises);
   const bySlug = new Map(exercises.map((e) => [e.slug, e.id]));
 
+  const createWorkout = async (w: (typeof SAMPLE_WORKOUTS)[number]) => {
+    const [row] = await db.insert(schema.workouts).values({ schoolId, title: w.title, notes: w.notes, createdBy: coachName, isDemo: true }).returning();
+    await db.insert(schema.workoutItems).values(
+      w.items.map((it, position) => {
+        const parsed = parseScheme(it.scheme);
+        return {
+          workoutId: row.id,
+          position,
+          name: it.name,
+          exerciseId: it.slug ? (bySlug.get(it.slug) ?? null) : null,
+          scheme: it.scheme,
+          sets: "sets" in parsed ? parsed.sets : [],
+          notes: it.notes ?? "",
+        };
+      }),
+    );
+    return row;
+  };
   let workouts = await db.select().from(schema.workouts).where(and(eq(schema.workouts.schoolId, schoolId), eq(schema.workouts.isDemo, true)));
-  if (!workouts.length) {
-    for (const w of SAMPLE_WORKOUTS) {
-      const [row] = await db.insert(schema.workouts).values({ schoolId, title: w.title, notes: w.notes, createdBy: coachName, isDemo: true }).returning();
-      await db.insert(schema.workoutItems).values(
-        w.items.map((it, position) => {
-          const parsed = parseScheme(it.scheme);
-          return {
-            workoutId: row.id,
-            position,
-            name: it.name,
-            exerciseId: it.slug ? (bySlug.get(it.slug) ?? null) : null,
-            scheme: it.scheme,
-            sets: "sets" in parsed ? parsed.sets : [],
-            notes: it.notes ?? "",
-          };
-        }),
-      );
-      workouts.push(row);
-    }
-  }
+  if (!workouts.length) for (const w of SAMPLE_WORKOUTS) workouts.push(await createWorkout(w));
+  const speedDay = workouts.find((w) => w.title === SPEED_DAY.title) ?? (await createWorkout(SPEED_DAY));
   workouts = SAMPLE_WORKOUTS.map((s) => workouts.find((w) => w.title === s.title)).filter((w) => !!w);
   if (!workouts.length) return;
 
@@ -133,6 +144,13 @@ export async function ensureSampleTraining(schoolId: number, teacherId: number, 
     sections.forEach((s, si) => plan.push({ workoutId: workouts[(d + 21 + si) % workouts.length].id, sectionId: s.id, date }));
   }
   await db.insert(schema.assignments).values(plan).onConflictDoNothing();
+  // A velocity-based session for P1 tomorrow, unless one is already on the calendar.
+  const [speedSoon] = await db
+    .select({ id: schema.assignments.id })
+    .from(schema.assignments)
+    .where(and(eq(schema.assignments.workoutId, speedDay.id), gte(schema.assignments.date, today), lte(schema.assignments.date, addDays(today, 14))))
+    .limit(1);
+  if (!speedSoon) await db.insert(schema.assignments).values({ workoutId: speedDay.id, sectionId: sections[0].id, date: addDays(today, 1) }).onConflictDoNothing();
 
   const athletes = await db
     .select({ id: schema.athletes.id, sectionId: schema.athletes.sectionId })
@@ -150,6 +168,8 @@ export async function ensureSampleTraining(schoolId: number, teacherId: number, 
       return { schoolId, athleteId: a.id, date: today, ...vals, readiness: readinessScore(vals), note: low ? "Didn't sleep much." : "" };
     });
   if (checkins.length) await db.insert(schema.checkins).values(checkins).onConflictDoNothing();
+
+  await ensureSampleVelocity(schoolId, athletes.map((a) => a.id), today, bySlug);
 
   // Past sessions: attendance and logged sets.
   const past = await db
@@ -212,4 +232,51 @@ export async function ensureSampleLogins(schoolId: number, coachPassword: string
     .set({ pwHash: hashPw(SAMPLE_STUDENT_PASSWORD), pwEnc: encPw(SAMPLE_STUDENT_PASSWORD) })
     .where(and(eq(schema.athletes.schoolId, schoolId), eq(schema.athletes.isDemo, true)));
   return { created: false, coach };
+}
+
+/** Bar-speed history for sample athletes: four sessions on squat, bench and power clean, built from a believable profile. */
+async function ensureSampleVelocity(schoolId: number, athleteIds: number[], today: string, bySlug: Map<string, number>) {
+  const [has] = await db.select({ id: schema.vbtSets.id }).from(schema.vbtSets).where(and(eq(schema.vbtSets.schoolId, schoolId), eq(schema.vbtSets.source, "Sample data"))).limit(1);
+  if (has || !athleteIds.length) return;
+  const lifts = [
+    { slug: "back-squat", v0: 1.75, mvt: MVT["back-squat"] },
+    { slug: "bench-press", v0: 1.65, mvt: MVT["bench-press"] },
+    { slug: "power-clean", v0: 2.0, mvt: 0.95 }, // clean speeds stay high; no estimated max shown for it
+  ].filter((l) => bySlug.has(l.slug));
+  const maxes = await maxesFor(athleteIds, lifts.map((l) => bySlug.get(l.slug)!));
+  const rows: (typeof schema.vbtSets.$inferInsert)[] = [];
+  const sessions = [-33, -26, -12, -5];
+  for (const a of athleteIds) {
+    for (const [li, l] of lifts.entries()) {
+      const exId = bySlug.get(l.slug)!;
+      const max = maxes.get(`${a}:${exId}`);
+      if (!max) continue;
+      const true1rm = max * (0.97 + noise(a, li, 7) * 0.14); // speed says some are stronger than their last test, some weaker
+      for (const [si, d] of sessions.entries()) {
+        const date = addDays(today, d);
+        const tired = si === sessions.length - 1 && noise(a, li, 9) < 0.18;
+        const pcts = [0.5, 0.6, 0.7, 0.8, 0.8];
+        pcts.forEach((p, k) => {
+          const load = Math.max(45, Math.round((max * p) / 5) * 5);
+          let v = l.v0 - (l.v0 - l.mvt) * (load / true1rm);
+          v += (noise(a, li, si, k) - 0.5) * 0.06;
+          if (tired) v *= 0.9;
+          if (k === pcts.length - 1) v *= 1 - (0.04 + noise(a, li, si, 11) * (tired ? 0.25 : 0.12)); // last set at the top weight is slower
+          rows.push({
+            schoolId,
+            athleteId: a,
+            exerciseId: exId,
+            date,
+            load,
+            reps: l.slug === "power-clean" ? 2 : 3,
+            meanVelocity: Math.round(Math.max(0.12, v) * 100) / 100,
+            peakVelocity: Math.round(Math.max(0.2, v * 1.45) * 100) / 100,
+            source: "Sample data",
+            enteredBy: "Sample data",
+          });
+        });
+      }
+    }
+  }
+  for (let i = 0; i < rows.length; i += 500) await db.insert(schema.vbtSets).values(rows.slice(i, i + 500));
 }

@@ -5,22 +5,32 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveSetLogs } from "@/app/training-actions";
 
-export type LoggerSet = { reps: string; pct: number | null; target: number | null };
-export type LoggerItem = { id: number; name: string; notes: string; maxName: string | null; max: number | null; technique: string | null; sets: LoggerSet[] };
+export type LoggerSet = { reps: string; pct: number | null; mps?: number | null; target: number | null };
+export type LoggerItem = {
+  id: number;
+  name: string;
+  notes: string;
+  maxName: string | null;
+  max: number | null;
+  technique: string | null;
+  /** Show a bar-speed column (lifts a sensor can track, or sets with a speed target). */
+  speed: boolean;
+  sets: LoggerSet[];
+};
 export type LoggerWorkout = { assignmentId: number; title: string; notes: string; items: LoggerItem[] };
-type Entry = { weight: string; reps: string };
+type Entry = { weight: string; reps: string; velocity: string };
 
-export function WorkoutLogger({ w, logged }: { w: LoggerWorkout; logged: Record<string, { weight: number | null; reps: number | null }> }) {
+export function WorkoutLogger({ w, logged }: { w: LoggerWorkout; logged: Record<string, { weight: number | null; reps: number | null; velocity: number | null }> }) {
   const router = useRouter();
   const key = (itemId: number, i: number) => `${itemId}:${i}`;
   const [vals, setVals] = useState<Record<string, Entry>>(() => {
     const o: Record<string, Entry> = {};
-    for (const [k, v] of Object.entries(logged)) o[k] = { weight: v.weight?.toString() ?? "", reps: v.reps?.toString() ?? "" };
+    for (const [k, v] of Object.entries(logged)) o[k] = { weight: v.weight?.toString() ?? "", reps: v.reps?.toString() ?? "", velocity: v.velocity?.toString() ?? "" };
     return o;
   });
   const [msg, setMsg] = useState<{ error?: string; ok?: string } | null>(null);
   const [pending, start] = useTransition();
-  const set = (k: string, patch: Partial<Entry>) => setVals((v) => ({ ...v, [k]: { ...(v[k] ?? { weight: "", reps: "" }), ...patch } }));
+  const set = (k: string, patch: Partial<Entry>) => setVals((v) => ({ ...v, [k]: { ...(v[k] ?? { weight: "", reps: "", velocity: "" }), ...patch } }));
 
   function save() {
     setMsg(null);
@@ -29,7 +39,14 @@ export function WorkoutLogger({ w, logged }: { w: LoggerWorkout; logged: Record<
         const v = vals[key(it.id, i)];
         const weight = v?.weight.trim() ? Number(v.weight) : null;
         const reps = v?.reps.trim() ? Math.round(Number(v.reps)) : null;
-        return { itemId: it.id, setIndex: i, weight: Number.isFinite(weight) ? weight : null, reps: Number.isFinite(reps) ? reps : null };
+        const velocity = v?.velocity?.trim() ? Number(v.velocity) : null;
+        return {
+          itemId: it.id,
+          setIndex: i,
+          weight: Number.isFinite(weight) ? weight : null,
+          reps: Number.isFinite(reps) ? reps : null,
+          velocity: velocity !== null && Number.isFinite(velocity) ? velocity : null,
+        };
       }),
     );
     start(async () => {
@@ -70,7 +87,8 @@ export function WorkoutLogger({ w, logged }: { w: LoggerWorkout; logged: Record<
                       <th className="py-1 pr-2">Set</th>
                       <th className="py-1 pr-2">Target</th>
                       <th className="py-1 pr-2">Weight (lb)</th>
-                      <th className="py-1">Reps done</th>
+                      <th className="py-1 pr-2">Reps done</th>
+                      {it.speed && <th className="py-1" title="Mean bar speed from a sensor or app, in meters per second">Speed (m/s)</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -85,6 +103,10 @@ export function WorkoutLogger({ w, logged }: { w: LoggerWorkout; logged: Record<
                             {s.pct !== null && (
                               <span className="text-ink/60"> @ {s.target ? <b className="text-ink">{s.target} lb</b> : `${s.pct}%`}{s.target ? ` (${s.pct}%)` : ""}</span>
                             )}
+                            {s.pct === null && s.mps && s.target && (
+                              <span className="text-ink/60"> @ <b className="text-ink">~{s.target} lb</b></span>
+                            )}
+                            {s.mps && <span className="ml-1 rounded bg-accent/10 px-1.5 py-0.5 text-[11px] font-semibold text-accent">{s.mps} m/s</span>}
                           </td>
                           <td className="py-1 pr-2">
                             <input
@@ -96,7 +118,7 @@ export function WorkoutLogger({ w, logged }: { w: LoggerWorkout; logged: Record<
                               onChange={(e) => set(k, { weight: e.target.value.replace(/[^\d.]/g, "") })}
                             />
                           </td>
-                          <td className="py-1">
+                          <td className="py-1 pr-2">
                             <input
                               inputMode="numeric"
                               className="input w-20 py-1.5"
@@ -106,6 +128,18 @@ export function WorkoutLogger({ w, logged }: { w: LoggerWorkout; logged: Record<
                               onChange={(e) => set(k, { reps: e.target.value.replace(/\D/g, "") })}
                             />
                           </td>
+                          {it.speed && (
+                            <td className="py-1">
+                              <input
+                                inputMode="decimal"
+                                className="input w-20 py-1.5"
+                                aria-label={`${it.name} set ${i + 1} bar speed`}
+                                placeholder={s.mps ? String(s.mps) : "0.00"}
+                                value={v?.velocity ?? ""}
+                                onChange={(e) => set(k, { velocity: e.target.value.replace(/[^\d.]/g, "") })}
+                              />
+                            </td>
+                          )}
                         </tr>
                       );
                     })}

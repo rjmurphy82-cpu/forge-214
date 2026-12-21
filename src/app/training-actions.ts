@@ -188,6 +188,7 @@ const LogInput = z.object({
         setIndex: z.number().int().min(0).max(29),
         weight: z.number().min(0).max(1500).nullable(),
         reps: z.number().int().min(0).max(300).nullable(),
+        velocity: z.number().min(0.05).max(4).nullable().optional(),
       }),
     )
     .max(400),
@@ -196,7 +197,7 @@ const LogInput = z.object({
 export async function saveSetLogs(raw: z.input<typeof LogInput>): Promise<ActionResult> {
   const me = await requireStudent();
   const p = LogInput.safeParse(raw);
-  if (!p.success) return { error: "Check the numbers: weight up to 1,500 lb, reps up to 300." };
+  if (!p.success) return { error: "Check the numbers: weight up to 1,500 lb, reps up to 300, bar speed 0.05 to 4 m/s." };
   const [a] = await db.select().from(schema.athletes).where(eq(schema.athletes.id, me.id));
   const [asg] = await db.select().from(schema.assignments).where(eq(schema.assignments.id, p.data.assignmentId));
   if (!asg || !a.sectionId || asg.sectionId !== a.sectionId) return { error: "That workout isn't assigned to your class." };
@@ -204,7 +205,8 @@ export async function saveSetLogs(raw: z.input<typeof LogInput>): Promise<Action
   const valid = new Set(items.map((i) => i.id));
   for (const s of p.data.sets) {
     if (!valid.has(s.itemId)) continue;
-    if (s.weight === null && s.reps === null) {
+    const velocity = s.velocity ?? null;
+    if (s.weight === null && s.reps === null && velocity === null) {
       await db
         .delete(schema.setLogs)
         .where(and(eq(schema.setLogs.assignmentId, asg.id), eq(schema.setLogs.athleteId, me.id), eq(schema.setLogs.itemId, s.itemId), eq(schema.setLogs.setIndex, s.setIndex)));
@@ -212,10 +214,10 @@ export async function saveSetLogs(raw: z.input<typeof LogInput>): Promise<Action
     }
     await db
       .insert(schema.setLogs)
-      .values({ assignmentId: asg.id, athleteId: me.id, itemId: s.itemId, setIndex: s.setIndex, weight: s.weight, reps: s.reps })
+      .values({ assignmentId: asg.id, athleteId: me.id, itemId: s.itemId, setIndex: s.setIndex, weight: s.weight, reps: s.reps, velocity })
       .onConflictDoUpdate({
         target: [schema.setLogs.assignmentId, schema.setLogs.athleteId, schema.setLogs.itemId, schema.setLogs.setIndex],
-        set: { weight: s.weight, reps: s.reps, updatedAt: new Date() },
+        set: { weight: s.weight, reps: s.reps, velocity, updatedAt: new Date() },
       });
   }
   refreshAll();

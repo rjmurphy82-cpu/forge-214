@@ -15,6 +15,13 @@
       "when": 1797875676825,
       "tag": "0001_training",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797876355964,
+      "tag": "0002_vbt",
+      "breakpoints": true
     }
   ]
 }
