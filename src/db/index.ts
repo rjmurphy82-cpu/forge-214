@@ -6,9 +6,10 @@ import * as schema from "./schema";
 const globalForDb = globalThis as unknown as { pg?: ReturnType<typeof postgres> };
 
 function makeClient() {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is not set");
-  return postgres(url, { max: 5, prepare: false });
+  // postgres.js connects lazily, so a build without DATABASE_URL still succeeds;
+  // queries fail with a clear connection error until the database is added.
+  const url = process.env.DATABASE_URL ?? "postgres://database-url-not-set@127.0.0.1:1/none";
+  return postgres(url, { max: 5, prepare: false, connect_timeout: 10 });
 }
 
 const client = globalForDb.pg ?? makeClient();
