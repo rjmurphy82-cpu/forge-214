@@ -16,7 +16,7 @@ import {
   requireSchool,
   requireStaff,
 } from "@/lib/auth";
-import { buildDemoData } from "@/lib/demo";
+import { seedSampleData } from "@/lib/demo-seed";
 import { checkPw, encPw, hashPw, newPassword } from "@/lib/passwords";
 import { recomputePrs, recomputeSchoolPrs } from "@/lib/queries";
 import { displayFor, importRoster, periodName, RosterError, type RosterPreview } from "@/lib/roster";
@@ -402,36 +402,7 @@ export async function updateDisplay(_: FormState, fd: FormData): Promise<FormSta
 
 export async function loadDemoData() {
   const { user, school } = await requireSchool();
-  const exercises = await db.select().from(schema.exercises);
-  const { athletes, results } = buildDemoData(exercises);
-  const pw = newPassword();
-  const [t] = await db.insert(schema.teachers).values({ schoolId: school.id, name: "Sample Coach", pwHash: hashPw(pw), pwEnc: encPw(pw), isDemo: true }).returning();
-  const secs = await db.insert(schema.sections).values(["P1", "P3", "P5", "P7"].map((period) => ({ teacherId: t.id, period }))).returning();
-  const taken = new Set<string>();
-  const kidPw = hashPw("sample");
-  const kidEnc = encPw("sample");
-  const inserted = await db
-    .insert(schema.athletes)
-    .values(
-      athletes.map((a, i) => {
-        let display = `${a.first} ${a.lastPart}.`;
-        for (let n = 2; taken.has(display); n++) display = `${a.first} ${a.lastPart}. (${n})`;
-        taken.add(display);
-        return { ...a, display, schoolId: school.id, sectionId: secs[Math.floor(i / 2) % secs.length].id, pwHash: kidPw, pwEnc: kidEnc, isDemo: true };
-      }),
-    )
-    .returning({ id: schema.athletes.id });
-  const rows = results.map((r) => ({
-    schoolId: school.id,
-    athleteId: inserted[r.athleteIndex].id,
-    exerciseId: r.exerciseId,
-    value: r.value,
-    bodyWeight: r.bodyWeight,
-    testedOn: r.testedOn,
-    enteredBy: user.name,
-  }));
-  for (let i = 0; i < rows.length; i += 500) await db.insert(schema.results).values(rows.slice(i, i + 500));
-  await recomputeSchoolPrs(school.id);
+  await seedSampleData(school.id, newPassword(), user.name);
   refreshAll();
   redirect("/app");
 }
